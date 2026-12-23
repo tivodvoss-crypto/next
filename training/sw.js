@@ -1,7 +1,7 @@
 // Offline-Speicher für UpNext: legt die App-Datei beim ersten Öffnen im Handy ab,
 // damit sie ohne Netz startet. Aufgaben und Daten kommen vom Server, nicht aus diesem Speicher.
 // Bei jeder neuen Fassung die Nummer erhöhen, sonst behalten Handys die alte.
-const FASSUNG = 'training-v5';
+const FASSUNG = 'training-v7';
 const DATEIEN = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -23,8 +23,11 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((antwort) => {
-        const kopie = antwort.clone();
-        caches.open(FASSUNG).then((c) => c.put(e.request, kopie));
+        // Nur gute Antworten ablegen, nie eine Fehlerseite oder eine Weiterleitung (zum Beispiel WLAN-Anmeldung).
+        if (antwort.ok && !antwort.redirected) {
+          const kopie = antwort.clone();
+          caches.open(FASSUNG).then((c) => c.put(e.request, kopie));
+        }
         return antwort;
       })
       .catch(() => caches.match(e.request).then((t) => t || caches.match('./index.html')))
